@@ -37,18 +37,16 @@ class ProcessCollections:
             {}
         )  # stores all files by collection type. This is used to populate output after scanning
         self.file_objects = []  # a list of all file objects to write for DSCensor nodes
-        self.collection_types = (
-            [  # collection types currently recorded from datastore_url
-                "genomes",  # fasta
-                "annotations",  # gff3
-                "diversity",  # vcf
-                "expression",  # bed, wig, bw
-                "genetic",  # bed
-                "markers",  # bed
-                "synteny",  # paf, this may be depricated now for genome_alignments
-                "genome_alignments",  # paf
-            ]
-        )  # types to search the datastore_url for
+        self.collection_types = [  # collection types currently recorded from datastore_url
+            "genomes",  # fasta
+            "annotations",  # gff3
+            "diversity",  # vcf
+            "expression",  # bed, wig, bw
+            "genetic",  # bed
+            "markers",  # bed
+            "synteny",  # paf, this may be depricated now for genome_alignments
+            "genome_alignments",  # paf
+        ]  # types to search the datastore_url for
         #        self.relationships = {'genomes': {'annotations': ...}, 'annotations': {}}  # establish related objects once this is relevant
         self.current_taxon = {}
         self.species_descriptions = (
@@ -176,7 +174,9 @@ class ProcessCollections:
                             .get(parent[0], {})
                             .get("max_length", 0)
                         )  # longest sequence in the assembly for this annotation
-                        if max_length >= 2**29 - 1:  # tbi cannot index sequences this large
+                        if (
+                            max_length >= 2**29 - 1
+                        ):  # tbi cannot index sequences this large
                             cmd += f" --indexFile {url}.csi"
                     elif mode == "blast":  # for blast
                         if not url.endswith(
@@ -264,7 +264,9 @@ class ProcessCollections:
             with open(node_file, "w", encoding="utf-8") as node_out:
                 json.dump(node, node_out)
             self.logger.debug(f"Wrote DSCensor node: {node_file}")
-        self.logger.info(f"Wrote {len(self.file_objects)} DSCensor nodes to {self.out_dir}")
+        self.logger.info(
+            f"Wrote {len(self.file_objects)} DSCensor nodes to {self.out_dir}"
+        )
 
     def parse_busco(self, busco_url):
         """Grab BUSCOs from remote busco_url"""
@@ -876,7 +878,9 @@ class ProcessCollections:
         """Retrieve and output collections for jekyll site"""
         if from_github and os.path.isdir(from_github):  # use local clone
             self.from_github = os.path.abspath(from_github)
-            self.logger.info(f"Reading from local datastore-metadata: {self.from_github}")
+            self.logger.info(
+                f"Reading from local datastore-metadata: {self.from_github}"
+            )
         else:  # fall back to the remote datastore
             self.from_github = None
             if from_github:

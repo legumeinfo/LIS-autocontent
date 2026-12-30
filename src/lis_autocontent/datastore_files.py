@@ -1,4 +1,3 @@
-
 """Index every datastore file by reading CHECKSUM manifests rather than guessing URLs.
 
 Each collection directory carries a CHECKSUM.<key>.md5 listing every file it
@@ -15,7 +14,6 @@ gensp1.strain1.gnm.x.gensp2.strain2.gnm.<key>.<extensions>.
 import pathlib
 import pathlib
 from dataclasses import dataclass, field
-
 
 METADATA_PREFIXES = ("README", "CHECKSUM", "MANIFEST", "CHANGES")
 
