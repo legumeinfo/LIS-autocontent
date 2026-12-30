@@ -171,6 +171,13 @@ class ProcessCollections:
                             continue
                         cmd = f"jbrowse add-track -a {parent[0]} --out {os.path.abspath(self.out_dir)}/ --force"
                         cmd += f' -n "{genus.capitalize()} {species} {infraspecies} V{version.replace("ann", "")} {collection_type.capitalize()}" {url}'
+                        max_length = (
+                            self.files.get("genomes", {})
+                            .get(parent[0], {})
+                            .get("max_length", 0)
+                        )  # longest sequence in the assembly for this annotation
+                        if max_length >= 2**29 - 1:  # tbi cannot index sequences this large
+                            cmd += f" --indexFile {url}.csi"
                     elif mode == "blast":  # for blast
                         if not url.endswith(
                             "faa.gz"
@@ -189,8 +196,16 @@ class ProcessCollections:
                         )
                         if bam_url:
                             bam_name = os.path.basename(bam_url)
+                            max_length = (
+                                self.files.get("genomes", {})
+                                .get(parent[1], {})
+                                .get("max_length", 0)
+                            )  # longest sequence in the assembly for this BAM
+                            bam_index = (
+                                "csi" if max_length >= 2**29 - 1 else "bai"
+                            )  # bai cannot index sequences this large
                             cmd += f";jbrowse add-track -n {bam_name} --trackId {bam_name} -a {parent[1]}"
-                            cmd += f" --out {os.path.abspath(self.out_dir)}/ --indexFile {bam_url}.bai {bam_url} --force"  # add BAM alignment track for genome_alignments
+                            cmd += f" --out {os.path.abspath(self.out_dir)}/ --indexFile {bam_url}.{bam_index} {bam_url} --force"  # add BAM alignment track for genome_alignments
                     elif mode == "blast":  # for blast
                         continue  # Not blastable at the moment
 
@@ -368,6 +383,11 @@ class ProcessCollections:
                     ref, stop = fai_response.split("\n")[0].split()[
                         :2
                     ]  # fai field 1\s+2. field 1 is sequence_id field 2 is length
+                    max_length = max(
+                        int(line.split()[1])
+                        for line in fai_response.splitlines()
+                        if line.strip()
+                    )  # longest sequence in the entire fai file
                     logger.debug(f"{ref},{stop}")
                 else:  # fai file could not be accessed
                     logger.error(f"No fai file for: {url}")
@@ -425,6 +445,7 @@ class ProcessCollections:
                     "taxid": 0,
                     "busco": genome_stats.get("busco"),
                     "counts": genome_stats.get("counts"),
+                    "max_length": max_length,
                 }  # add type and lookup for object with labels, stats and buscos
                 logger.debug(self.files[collection_type][lookup])
             ###
